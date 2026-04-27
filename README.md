@@ -112,26 +112,4 @@ I would catch this by writing tests that include blocked categories in the highe
 
 ---
 
-# Video Walkthrough Script
 
-## 1. Summary — about 60 seconds
-
-This project is a proof-of-concept Agentic Travel Recommendations Service for arrivia's AI Concierge. The goal is to let an AI agent ask for a member profile and personalized travel recommendations while still enforcing partner-specific business rules. My approach is a small Python service with mocked upstream member data and partner configuration services. The core design decision is that the AI agent never owns rule enforcement. The service reads the member's partner ID, loads that partner's configuration, filters excluded categories such as cruises, applies the recommendation cap, and returns the final safe list.
-
-## 2. Code walkthrough — 2 to 4 minutes
-
-Start with `app/mock_services.py`. This file mocks two upstream dependencies: member data and partner configuration. Each member belongs to a partner, and each partner has rules like `recommendation_cap` and `excluded_categories`.
-
-Next, show `app/recommendation_engine.py`. This is the most important file because it centralizes business-rule enforcement. The function `build_recommendations` gets the member, gets the partner config, normalizes excluded categories, removes blocked categories, ranks the remaining recommendations, and only then applies the cap. I am most proud of this ordering because it avoids trusting the AI layer and prevents blocked travel products from leaking into the response.
-
-Then show `app/server.py`. The REST endpoints are `/health`, `/api/member`, and `/api/recommendations`. The MCP-style endpoint is `/mcp`; it supports `tools/list` for discovery and `tools/call` for invocation. The tools are `get_member_profile` and `get_recommendations`.
-
-Finally, show `app/cli.py`. The CLI demonstrates the end-to-end flow by calling the recommendations API and printing the member, partner rules, and final recommendations.
-
-## 3. What I would do differently — 1 to 2 minutes
-
-If I had another hour, I would add more tests around config edge cases: unknown partners, malformed caps, mixed-case categories, and stale config. Before shipping to production, I would validate authentication, timeouts, retry behavior, structured metrics, request IDs, and alerts. I would also add OpenAPI docs and contract tests against the real member and partner configuration services.
-
-## 4. Mandatory AI question — about 1 minute
-
-One specific moment where I disagreed with AI was during architecture planning. The AI suggested a bigger design with a queue and extra orchestration. I pushed back because the prompt asks for a four-week first step by one engineer and says not to add a new infrastructure layer. I chose a synchronous containerized service instead. That is easier to operate on call at 2am, easier to test, and enough to prove MCP discovery, invocation, and partner-rule enforcement.
